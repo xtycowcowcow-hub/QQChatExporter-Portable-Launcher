@@ -252,11 +252,12 @@ internal static class PortableLauncher
         int stopped = 0;
         stopped += StopMatching(root, "qce-server");
         stopped += StopMatching(root, "node");
+        stopped += StopMatching(root, "python");
         stopped += StopMatching(root, "QQChatExporter");
         if (showMessage)
         {
             MessageBox.Show(
-                stopped > 0 ? "QQChatExporter 的本地服务已停止。" : "没有发现正在运行的 QQChatExporter 服务。",
+                stopped > 0 ? "本地服务和还原进程已停止。" : "没有发现正在运行的本地服务或还原进程。",
                 "停止 QQChatExporter",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
@@ -296,6 +297,7 @@ internal static class PortableLauncher
         private readonly bool startServices;
         private readonly Label statusLabel;
         private readonly Button openButton;
+        private readonly Button restoreButton;
         private readonly Button exitButton;
 
         public LauncherControlForm(string root, bool startServices)
@@ -306,7 +308,7 @@ internal static class PortableLauncher
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
-            ClientSize = new Size(440, 210);
+            ClientSize = new Size(440, 250);
 
             var title = new Label();
             title.Text = "QQChatExporter 本地服务";
@@ -322,10 +324,18 @@ internal static class PortableLauncher
             statusLabel.Size = new Size(395, 60);
             Controls.Add(statusLabel);
 
+            restoreButton = new Button();
+            restoreButton.Text = "聊天记录还原（选择导出的 JSON）";
+            restoreButton.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold);
+            restoreButton.Location = new Point(22, 132);
+            restoreButton.Size = new Size(394, 40);
+            restoreButton.Click += RestoreButton_Click;
+            Controls.Add(restoreButton);
+
             openButton = new Button();
             openButton.Text = "打开登录／导出页面";
             openButton.Font = new Font("Microsoft YaHei UI", 9F);
-            openButton.Location = new Point(22, 137);
+            openButton.Location = new Point(22, 185);
             openButton.Size = new Size(190, 43);
             openButton.Click += OpenButton_Click;
             Controls.Add(openButton);
@@ -336,7 +346,7 @@ internal static class PortableLauncher
             exitButton.BackColor = Color.FromArgb(205, 55, 50);
             exitButton.ForeColor = Color.White;
             exitButton.FlatStyle = FlatStyle.Flat;
-            exitButton.Location = new Point(226, 137);
+            exitButton.Location = new Point(226, 185);
             exitButton.Size = new Size(190, 43);
             exitButton.Click += ExitButton_Click;
             Controls.Add(exitButton);
@@ -383,6 +393,12 @@ internal static class PortableLauncher
             });
         }
 
+        private void RestoreButton_Click(object sender, EventArgs e)
+        {
+            var form = new RestoreForm(root);
+            form.Show(this);
+        }
+
         private void ExitButton_Click(object sender, EventArgs e)
         {
             Close();
@@ -391,6 +407,7 @@ internal static class PortableLauncher
         private void LauncherControlForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             openButton.Enabled = false;
+            restoreButton.Enabled = false;
             exitButton.Enabled = false;
             statusLabel.Text = "正在停止后台服务，请稍候……";
             StopPortableProcesses(root, false);

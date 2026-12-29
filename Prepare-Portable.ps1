@@ -16,6 +16,10 @@ $QceUrl = "https://github.com/shuakami/qq-chat-exporter/releases/download/v6.4.4
 $QceSha256 = "f02b8f1040830c6002916156f85ace16d804fe0bdce1f9e9989191930698c049"
 $NapCatUrl = "https://github.com/XingYunStar/NapCatQQ/releases/download/v4.18.42/NapCat.Shell.Windows.Node.zip"
 $NapCatSha256 = "77397ac38d66f46383e48f08f35d5f9d37ec575c22069f62d6c600e73b4521ed"
+$PythonUrl = "https://registry.npmmirror.com/-/binary/python/3.12.10/python-3.12.10-embed-amd64.zip"
+$PythonSha256 = "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3"
+$PillowUrl = "https://pypi.tuna.tsinghua.edu.cn/packages/8c/ce/e7dfc873bdd9828f3b6e5c2bbb74e47a98ec23cc5c74fc4e54462f0d9204/pillow-11.3.0-cp312-cp312-win_amd64.whl"
+$PillowSha256 = "a6444696fce635783440b7f7a9fc24b3ad10a9ea3f0ab66c5905be1c19ccf17d"
 
 function Write-JsonFile {
     param([string]$Path, $Value)
@@ -106,8 +110,12 @@ foreach ($launcher in @("QQChatExporter.exe", "StopQQChatExporter.exe")) {
 New-Item -ItemType Directory -Force -Path $CacheDirectory | Out-Null
 $qceZip = Join-Path $CacheDirectory "NapCat-QCE-Windows-x64-v6.4.4.zip"
 $napcatZip = Join-Path $CacheDirectory "NapCat.Shell.Windows.Node-v4.18.42.zip"
+$pythonZip = Join-Path $CacheDirectory "python-3.12.10-embed-amd64.zip"
+$pillowWheel = Join-Path $CacheDirectory "pillow-11.3.0-cp312-cp312-win_amd64.whl"
 Ensure-Download -Url $QceUrl -Sha256 $QceSha256 -Destination $qceZip
 Ensure-Download -Url $NapCatUrl -Sha256 $NapCatSha256 -Destination $napcatZip
+Ensure-Download -Url $PythonUrl -Sha256 $PythonSha256 -Destination $pythonZip
+Ensure-Download -Url $PillowUrl -Sha256 $PillowSha256 -Destination $pillowWheel
 
 $qqApp = Find-QQAppDirectory -ExplicitPath $QQAppDirectory
 $qqPackage = Get-Content -LiteralPath (Join-Path $qqApp "package.json") -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -206,6 +214,26 @@ try {
         description = "内置插件配置"
     }
 
+    Write-Host "[组装] 配置聊天记录还原工具与独立 Python 运行库"
+    $restoreStage = Join-Path $stage "restore"
+    $restoreRuntime = Join-Path $restoreStage "runtime"
+    New-Item -ItemType Directory -Force -Path $restoreRuntime | Out-Null
+    Expand-Archive -LiteralPath $pythonZip -DestinationPath $restoreRuntime
+    $pthFile = Get-ChildItem -LiteralPath $restoreRuntime -Filter "python*._pth" | Select-Object -First 1
+    if (-not $pthFile) { throw "Python 运行库缺少 python*._pth 配置。" }
+    $pthLines = @(Get-Content -LiteralPath $pthFile.FullName | Where-Object {
+        $_ -notmatch "^#?\s*import site" -and $_ -ne "site-packages"
+    })
+    $pthLines += "site-packages"
+    $pthLines += "import site"
+    [IO.File]::WriteAllLines($pthFile.FullName, [string[]]$pthLines, (New-Object Text.UTF8Encoding($false)))
+    $pillowZip = Join-Path $buildRoot "pillow.zip"
+    Copy-Item -LiteralPath $pillowWheel -Destination $pillowZip -Force
+    Expand-Archive -LiteralPath $pillowZip -DestinationPath (Join-Path $restoreRuntime "site-packages")
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "restore\qqchat_restore.py") -Destination $restoreStage -Force
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "restore\使用说明.txt") -Destination $restoreStage -Force
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "restore\emoji_cache") -Destination (Join-Path $restoreStage "emoji_cache") -Recurse -Force
+
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "dist\QQChatExporter.exe") -Destination $stage -Force
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "dist\StopQQChatExporter.exe") -Destination $stage -Force
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot "使用说明.txt") -Destination $stage -Force
@@ -219,7 +247,7 @@ try {
         "set `"NAPCAT_WORKDIR=%cd%\napcat`"",
         "set `"NAPCAT_DISABLE_TIME_SYNC=1`"",
         "set `"NAPCAT_DISABLE_BYPASS=1`"",
-        `""%~dp0node.exe`" `"%~dp0index.js`" %*"
+        "`"%~dp0node.exe`" `"%~dp0index.js`" %*"
     )
     [IO.File]::WriteAllText((Join-Path $stage "start-qce.bat"), ($launcherLines -join "`r`n") + "`r`n", (New-Object Text.UTF8Encoding($false)))
 

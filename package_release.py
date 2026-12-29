@@ -5,13 +5,15 @@ import sys
 import zipfile
 
 root = Path(__file__).resolve().parent
-output = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / 'QQChatExporter-Portable-Launcher-v1.0.0.zip'
+output = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / 'QQChatExporter-Portable-Launcher-v1.1.0.zip'
 files = [
     '.gitattributes', '.gitignore', 'LICENSE.txt', 'Prepare-Portable.ps1', 'README.md',
     'RELEASE_NOTES.md', 'THIRD-PARTY-NOTICES.txt', 'build.cmd',
     'dist/QQChatExporter.exe', 'dist/StopQQChatExporter.exe',
-    'package_release.py', 'src/Launcher.cs', 'verify_release.py', '使用说明.txt', '首次使用-生成便携版.cmd',
+    'package_release.py', 'src/Launcher.cs', 'src/RestoreForm.cs', 'verify_release.py',
+    'restore/qqchat_restore.py', 'restore/使用说明.txt', '使用说明.txt', '首次使用-生成便携版.cmd',
 ]
+files += sorted(path.relative_to(root).as_posix() for path in (root / 'restore' / 'emoji_cache').glob('*.gif'))
 output.parent.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
     for name in files:

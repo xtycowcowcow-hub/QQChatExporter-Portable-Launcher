@@ -47,3 +47,34 @@ runtime unless you have the necessary rights.
 -----------------
 The original launcher is built against Microsoft's .NET Framework 4.x system
 libraries. No Microsoft library or redistributable is bundled.
+
+5. Python
+---------
+Project: https://www.python.org/
+License: Python Software Foundation License
+License text: https://docs.python.org/3.12/license.html
+
+The release ZIP contains no Python binary. The local build script downloads the
+unmodified official python-3.12.10-embed-amd64.zip through the npmmirror binary
+mirror and verifies the official archive's pinned SHA-256:
+4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3
+
+6. Pillow
+---------
+Project: https://python-pillow.org/
+Source: https://github.com/python-pillow/Pillow
+License: MIT-CMU
+License text: https://github.com/python-pillow/Pillow/blob/11.3.0/LICENSE
+
+The release ZIP contains no Pillow binary. The local build script downloads the
+unmodified official PyPI pillow-11.3.0-cp312-cp312-win_amd64.whl through the
+Tsinghua PyPI mirror and verifies the PyPI archive's pinned SHA-256:
+a6444696fce635783440b7f7a9fc24b3ad10a9ea3f0ab66c5905be1c19ccf17d
+
+7. Emoji and web font resources
+-------------------------------
+The restoration tool can cache QQ emoji images from their original URLs. The
+small emoji cache shipped with the source package contains only public UI emoji,
+not account or chat data. Generated HTML attempts to load Noto Sans SC from the
+font URL embedded in the restoration source; system fonts are used offline.
+These resources remain subject to their respective terms and are not relicensed.
